@@ -1,5 +1,6 @@
 import type { Structure } from '../engine/types'
 import ArrayView from './ArrayView'
+import MapView from './MapView'
 
 type Props = { structure: Structure; animSeconds: number }
 
@@ -8,6 +9,6 @@ export default function StructureView({ structure, animSeconds }: Props) {
     case 'array':
       return <ArrayView structure={structure} animSeconds={animSeconds} />
     case 'map':
-      return null // MapView arrives with the sliding-window pattern
+      return <MapView structure={structure} animSeconds={animSeconds} />
   }
 }

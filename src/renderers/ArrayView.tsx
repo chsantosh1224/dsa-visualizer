@@ -13,6 +13,7 @@ function cellStyleAt(i: number, ranges: RangeMark[]): RangeMark['style'] | 'defa
 }
 
 function formatValue(v: number | string) {
+  if (v === ' ') return '␣' // make spaces visible
   return typeof v === 'string' ? v : String(v)
 }
 

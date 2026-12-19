@@ -44,6 +44,19 @@ export type GridStructure = {
   label: string
   cells: string[][] // '#' draws a wall, '.' an empty cell, 'Q' a queen
   marks: { r: number; c: number; style: MarkStyle }[]
+  rowLabels?: string[] // shown instead of row numbers (e.g. a DP table's characters)
+  colLabels?: string[]
+}
+
+/** A singly linked list drawn left to right. The last node points to `cycleTo` (a node id) or None. */
+export type LinkedListStructure = {
+  kind: 'linkedList'
+  id: string
+  label: string
+  nodes: { id: string; value: number | string }[] // in list order; ids stable across frames
+  cycleTo: string | null
+  pointers: { name: string; id: string; color?: string }[]
+  marks: { id: string; style: MarkStyle }[]
 }
 
 export type TreeNode = { id: string; value: number | string; left: string | null; right: string | null }
@@ -60,7 +73,7 @@ export type TreeStructure = {
   badges?: Record<string, string> // small label under a node, e.g. a returned value
 }
 
-export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure
+export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure | LinkedListStructure
 
 export type Predict = {
   prompt: string

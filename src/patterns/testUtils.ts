@@ -47,6 +47,11 @@ export function expectValidFrames(frames: Frame[], code: string) {
         const nodeIds = new Set(s.nodes.map((n) => n.id))
         for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} tree mark ${m.id}`).toBe(true)
         for (const p of s.pointers) expect(nodeIds.has(p.id), `frame ${i} tree pointer ${p.name}`).toBe(true)
+      } else if (s.kind === 'linkedList') {
+        const nodeIds = new Set(s.nodes.map((n) => n.id))
+        for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} list mark ${m.id}`).toBe(true)
+        for (const p of s.pointers) expect(nodeIds.has(p.id), `frame ${i} list pointer ${p.name}`).toBe(true)
+        if (s.cycleTo !== null) expect(nodeIds.has(s.cycleTo), `frame ${i} cycle target`).toBe(true)
       } else if (s.kind === 'list') {
         for (const h of s.highlight ?? []) expect(h >= 0 && h < s.items.length, `frame ${i} list highlight`).toBe(true)
       }

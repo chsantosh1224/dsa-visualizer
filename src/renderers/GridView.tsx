@@ -20,7 +20,7 @@ export default function GridView({ structure: s, animSeconds }: Props) {
 
   const style: CSSProperties = {
     ['--cell' as string]: `clamp(1.9rem, calc((100vw - 5rem) / ${Math.max(cols, 1)}), 3rem)`,
-    gridTemplateColumns: `1rem repeat(${cols}, var(--cell))`,
+    gridTemplateColumns: `1.25rem repeat(${cols}, var(--cell))`,
   }
 
   return (
@@ -30,13 +30,13 @@ export default function GridView({ structure: s, animSeconds }: Props) {
         <div className="inline-grid gap-1" style={style}>
           <div />
           {Array.from({ length: cols }, (_, c) => (
-            <div key={`h-${c}`} className="text-center font-mono text-[0.65rem] text-slate-400">
-              {c}
+            <div key={`h-${c}`} className={`text-center font-mono text-slate-400 ${s.colLabels ? 'text-xs font-semibold' : 'text-[0.65rem]'}`}>
+              {s.colLabels?.[c] ?? c}
             </div>
           ))}
           {s.cells.map((row, r) => [
-            <div key={`r-${r}`} className="flex items-center font-mono text-[0.65rem] text-slate-400">
-              {r}
+            <div key={`r-${r}`} className={`flex items-center font-mono text-slate-400 ${s.rowLabels ? 'text-xs font-semibold' : 'text-[0.65rem]'}`}>
+              {s.rowLabels?.[r] ?? r}
             </div>,
             ...row.map((v, c) => {
               const st = pickStyle(marks.get(`${r},${c}`) ?? [])

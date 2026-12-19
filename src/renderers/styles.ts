@@ -14,6 +14,9 @@ const POINTER_COLORS: Record<string, string> = {
   mid: '#0891b2',
   i: '#0891b2',
   node: '#0891b2',
+  x: '#0891b2',
+  a: '#0891b2',
+  j: '#db2777',
 }
 
 export function pointerColor(p: { name: string; color?: string }): string {

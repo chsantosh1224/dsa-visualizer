@@ -60,9 +60,7 @@ export function trace({ nums: input, rotate }: RotatedMinInput): Frame[] {
     asked[key] = true
     frames.push({
       line: LINE.check,
-      note: right
-        ? `${nums[mid]} > ${nums[hi]}: the values go up then drop somewhere after mid, so the drop (the minimum) is to the right of mid.`
-        : `${nums[mid]} < ${nums[hi]}: mid..hi is sorted with no drop, so the minimum is mid or to its left.`,
+      note: right ? `Is nums[mid] > nums[hi]? ${nums[mid]} > ${nums[hi]}: yes.` : `Is nums[mid] > nums[hi]? ${nums[mid]} < ${nums[hi]}: no.`,
       vars: vars(),
       structures: [array(cmp)],
       predict: ask
@@ -78,10 +76,10 @@ export function trace({ nums: input, rotate }: RotatedMinInput): Frame[] {
     })
     if (right) {
       lo = mid + 1
-      frames.push({ line: LINE.moveLo, note: `lo = ${lo}. Indices up to ${mid} are ruled out.`, vars: vars(), structures: [array()] })
+      frames.push({ line: LINE.moveLo, note: `The values drop somewhere after mid, so the minimum is to its right: lo = ${lo}.`, vars: vars(), structures: [array()] })
     } else {
       hi = mid
-      frames.push({ line: LINE.moveHi, note: `hi = ${hi}. Indices after ${mid} are ruled out; mid stays in.`, vars: vars(), structures: [array()] })
+      frames.push({ line: LINE.moveHi, note: `mid..hi is in order with no drop, so the minimum is mid or to its left: hi = ${hi}.`, vars: vars(), structures: [array()] })
     }
   }
 

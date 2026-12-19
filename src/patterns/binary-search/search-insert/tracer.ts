@@ -57,7 +57,7 @@ export function trace({ nums: input, target }: SearchInsertInput): Frame[] {
     asked[key] = true
     frames.push({
       line: LINE.check,
-      note: less ? `${nums[mid]} < ${target}: mid and everything left of it are too small.` : `${nums[mid]} ≥ ${target}: mid could be the answer, but maybe something further left is too.`,
+      note: less ? `Is nums[mid] < target? ${nums[mid]} < ${target}: yes.` : `Is nums[mid] < target? ${nums[mid]} ≥ ${target}: no.`,
       vars: vars(),
       structures: [array(midMark)],
       predict: !ask
@@ -78,10 +78,10 @@ export function trace({ nums: input, target }: SearchInsertInput): Frame[] {
     })
     if (less) {
       lo = mid + 1
-      frames.push({ line: LINE.moveLo, note: `lo = ${lo}. Everything before it is ruled out.`, vars: vars(), structures: [array()] })
+      frames.push({ line: LINE.moveLo, note: `nums[mid] and everything left of it are too small, so lo = mid + 1 = ${lo}.`, vars: vars(), structures: [array()] })
     } else {
       hi = mid
-      frames.push({ line: LINE.moveHi, note: `hi = ${hi}. Everything after mid is ruled out (mid stays in).`, vars: vars(), structures: [array()] })
+      frames.push({ line: LINE.moveHi, note: `mid could be the answer (but maybe something further left is too), so hi = mid = ${hi}. Everything after mid is ruled out.`, vars: vars(), structures: [array()] })
     }
   }
 

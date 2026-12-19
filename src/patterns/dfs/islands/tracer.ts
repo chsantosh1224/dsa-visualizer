@@ -103,7 +103,9 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
         note: land
           ? `${fmt(scan)} is '1': new land!`
           : wasSunk
-            ? `${fmt(scan)} is '0' now: it was sunk as part of island ${islandOf.get(key(scan))}.`
+            ? predict
+              ? `${fmt(scan)} holds '0'.`
+              : `${fmt(scan)} is '0' now: it was sunk as part of island ${islandOf.get(key(scan))}. Skip.`
             : `${fmt(scan)} is water. Skip.`,
         vars: vars(),
         structures: structures(),

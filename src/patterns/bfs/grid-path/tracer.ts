@@ -21,6 +21,7 @@ export function trace({ grid }: GridPathInput): Frame[] {
   const popped = new Set<string>()
   const queue: [Cell, number][] = []
   let current: Cell | null = null
+  let currentDist: number | null = null
   let askedFifo = false
 
   function structures(extra: { cell: Cell; style: MarkStyle }[] = []): Structure[] {
@@ -42,10 +43,10 @@ export function trace({ grid }: GridPathInput): Frame[] {
     const q: ListStructure = { kind: 'list', id: 'queue', label: 'queue (front → back)', items: queue.map(([cell, d]) => `${fmt(cell)} d=${d}`), highlight: queue.length ? [0] : [] }
     return [g, q]
   }
-  const vars = (d: number | null = null) => ({
+  const vars = () => ({
     r: current ? current[0] : null,
     c: current ? current[1] : null,
-    dist: d,
+    dist: currentDist,
     'len(queue)': queue.length,
   })
 
@@ -68,11 +69,12 @@ export function trace({ grid }: GridPathInput): Frame[] {
     if (current) popped.add(key(current))
     const [cell, d] = queue.shift()!
     current = cell
+    currentDist = d
     const isEnd = key(cell) === key(end)
     frames.push({
       line: LINE.pop,
       note: `Take ${fmt(cell)} from the front. It is ${d} step${d === 1 ? '' : 's'} from S.`,
-      vars: vars(d),
+      vars: vars(),
       structures: structures(),
       predict: isEnd
         ? {
@@ -84,20 +86,20 @@ export function trace({ grid }: GridPathInput): Frame[] {
         : undefined,
     })
     if (isEnd) {
-      frames.push({ line: LINE.check, note: `${fmt(cell)} is E!`, vars: vars(d), structures: structures() })
+      frames.push({ line: LINE.check, note: `${fmt(cell)} is E!`, vars: vars(), structures: structures() })
       const path: Cell[] = []
       for (let p: Cell | undefined = cell; p; p = parent.get(key(p))) path.push(p)
       frames.push({
         line: LINE.ret,
         note: `Reached E in ${d} steps. The green cells show one shortest route (tracked only for this picture).`,
-        vars: vars(d),
+        vars: vars(),
         structures: structures(path.map((p) => ({ cell: p, style: 'found' }))),
         done: true,
         result: String(d),
       })
       return frames
     }
-    frames.push({ line: LINE.check, note: `${fmt(cell)} isn't E. Look at its neighbours.`, vars: vars(d), structures: structures() })
+    frames.push({ line: LINE.check, note: `${fmt(cell)} isn't E. Look at its neighbours.`, vars: vars(), structures: structures() })
 
     const added: Cell[] = []
     const skipped: string[] = []
@@ -121,7 +123,7 @@ export function trace({ grid }: GridPathInput): Frame[] {
       note: added.length
         ? `Add ${added.map(fmt).join(' and ')} to the back of the queue with distance ${d + 1}.${skipText}`
         : `No new neighbours to add.${skipText || ' It is boxed in by the edge of the grid.'}`,
-      vars: vars(d),
+      vars: vars(),
       structures: structures(added.map((a) => ({ cell: a, style: 'compare' }))),
       predict: fifo
         ? {
@@ -134,6 +136,7 @@ export function trace({ grid }: GridPathInput): Frame[] {
     })
   }
   current = null
+  currentDist = null
   frames.push({ line: LINE.retMissing, note: 'E cannot be reached from S, so return -1.', vars: vars(), structures: structures(), done: true, result: '-1' })
   return frames
 }

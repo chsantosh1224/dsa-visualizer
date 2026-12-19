@@ -1,6 +1,7 @@
 import type { Structure } from '../engine/types'
 import ArrayView from './ArrayView'
 import GridView from './GridView'
+import CallTreeView from './CallTreeView'
 import LinkedListView from './LinkedListView'
 import ListView from './ListView'
 import MapView from './MapView'
@@ -20,6 +21,8 @@ export default function StructureView({ structure, animSeconds }: Props) {
       return <GridView structure={structure} animSeconds={animSeconds} />
     case 'tree':
       return <TreeView structure={structure} animSeconds={animSeconds} />
+    case 'callTree':
+      return <CallTreeView structure={structure} animSeconds={animSeconds} />
     case 'linkedList':
       return <LinkedListView structure={structure} animSeconds={animSeconds} />
   }

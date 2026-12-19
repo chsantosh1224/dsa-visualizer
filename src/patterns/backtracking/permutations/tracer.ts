@@ -1,4 +1,5 @@
 import type { ArrayStructure, Frame, ListStructure, PointerMark, RangeMark, Structure } from '../../../engine/types'
+import { CallTree } from '../../shared/callTree'
 import { fmtList, fmtLists, popOptions, unique } from '../shared'
 import { LINE } from './code.py'
 
@@ -14,6 +15,7 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
   let i: number | null = null
   let askedSkip = false
   let askedPop = false
+  const tree = new CallTree('calls', 'recursion tree: one node per backtrack() call, labelled with the number it just placed')
 
   function structures(extra: RangeMark[] = []): Structure[] {
     const pointers: PointerMark[] = i !== null ? [{ name: 'i', index: i }] : []
@@ -21,15 +23,18 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
     const a: ArrayStructure = { kind: 'array', id: 'nums', label: 'nums (grey = used, already in path)', values: nums, pointers, ranges: [...ranges, ...extra] }
     const p: ListStructure = { kind: 'list', id: 'path', label: 'path', items: path.map(String) }
     const r: ListStructure = { kind: 'list', id: 'result', label: `result (${result.length} permutations)`, items: result.map(fmtList), highlight: result.length ? [result.length - 1] : [] }
-    return [a, p, r]
+    return [a, p, r, tree.snapshot()]
   }
   const vars = () => ({ i, 'len(path)': path.length })
 
   function backtrack() {
+    tree.enter(path.length ? String(path[path.length - 1]) : '[]')
     if (path.length === n) {
+      tree.found()
       result.push([...path])
       i = null
       frames.push({ line: LINE.record, note: `path has all ${n} numbers: record ${fmtList(path)} and return.`, vars: vars(), structures: structures() })
+      tree.exit()
       return
     }
     for (let k = 0; k < n; k++) {
@@ -81,6 +86,7 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
       frames.push({ line: LINE.undo, note: `Undo: pop ${nums[k]} and mark it unused. path = ${fmtList(path)}.`, vars: vars(), structures: structures() })
     }
     i = null
+    tree.exit()
   }
 
   frames.push({
@@ -94,5 +100,6 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
   frames.push({ line: LINE.start, note: 'Start with an empty path.', vars: vars(), structures: structures() })
   backtrack()
   frames.push({ line: LINE.ret, note: `Done: ${result.length} permutations.`, vars: vars(), structures: structures(), done: true, result: fmtLists(result) })
+  tree.layout(frames)
   return frames
 }

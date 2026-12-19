@@ -1,4 +1,5 @@
 import type { ArrayStructure, Frame, ListStructure, PointerMark, RangeMark, Structure } from '../../../engine/types'
+import { CallTree } from '../../shared/callTree'
 import { fmtList, fmtLists, popOptions, unique } from '../shared'
 import { LINE } from './code.py'
 
@@ -13,6 +14,7 @@ export function trace({ nums: input }: SubsetsInput): Frame[] {
   let start: number | null = null
   let i: number | null = null
   let predicts = 0
+  const tree = new CallTree('calls', 'recursion tree: one node per backtrack() call, labelled with the number it just added')
 
   function structures(extra: RangeMark[] = []): Structure[] {
     const pointers: PointerMark[] = []
@@ -23,11 +25,12 @@ export function trace({ nums: input }: SubsetsInput): Frame[] {
     const a: ArrayStructure = { kind: 'array', id: 'nums', label: 'nums (grey = before start, not allowed here)', values: nums, pointers, ranges: [...ranges, ...extra] }
     const p: ListStructure = { kind: 'list', id: 'path', label: 'path (current choice)', items: path.map(String) }
     const r: ListStructure = { kind: 'list', id: 'result', label: `result (${result.length} subsets)`, items: result.map(fmtList), highlight: result.length ? [result.length - 1] : [] }
-    return [a, p, r]
+    return [a, p, r, tree.snapshot()]
   }
   const vars = () => ({ start, i, 'len(path)': path.length })
 
   function backtrack(s: number) {
+    tree.enter(path.length ? String(path[path.length - 1]) : '[]')
     start = s
     i = null
     result.push([...path])
@@ -71,6 +74,7 @@ export function trace({ nums: input }: SubsetsInput): Frame[] {
     start = s
     i = null
     frames.push({ line: LINE.loop, note: `backtrack(${s}) has tried every number from index ${s}. Return.`, vars: vars(), structures: structures() })
+    tree.exit()
   }
 
   frames.push({
@@ -85,5 +89,6 @@ export function trace({ nums: input }: SubsetsInput): Frame[] {
   start = null
   i = null
   frames.push({ line: LINE.ret, note: `Done: ${result.length} subsets.`, vars: vars(), structures: structures(), done: true, result: fmtLists(result) })
+  tree.layout(frames)
   return frames
 }

@@ -47,6 +47,14 @@ export function expectValidFrames(frames: Frame[], code: string) {
         const nodeIds = new Set(s.nodes.map((n) => n.id))
         for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} tree mark ${m.id}`).toBe(true)
         for (const p of s.pointers) expect(nodeIds.has(p.id), `frame ${i} tree pointer ${p.name}`).toBe(true)
+      } else if (s.kind === 'callTree') {
+        const ids = new Set(s.nodes.map((n) => n.id))
+        for (const nd of s.nodes) {
+          if (nd.parent !== null) expect(ids.has(nd.parent), `frame ${i} call parent ${nd.parent}`).toBe(true)
+          expect(nd.x > 0 && nd.x < s.slots && nd.depth < s.levels, `frame ${i} call node ${nd.id} in bounds`).toBe(true)
+        }
+        for (const m of s.marks) expect(ids.has(m.id), `frame ${i} call mark ${m.id}`).toBe(true)
+        expect(s.marks.filter((m) => m.style === 'active').length, `frame ${i} one active call`).toBeLessThanOrEqual(1)
       } else if (s.kind === 'linkedList') {
         const nodeIds = new Set(s.nodes.map((n) => n.id))
         for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} list mark ${m.id}`).toBe(true)

@@ -1,4 +1,5 @@
 import type { Frame, GridStructure, ListStructure, Predict, Structure } from '../../../engine/types'
+import { CallTree } from '../../shared/callTree'
 import { fmtList } from '../shared'
 import { LINE } from './code.py'
 
@@ -11,6 +12,7 @@ export function trace({ n }: NQueensInput): Frame[] {
   const asked = { attacked: false, safe: false, deadEnd: false }
   // Squares of the row being scanned that have already been checked; attacked ones are greyed.
   // (Greying every attacked square up front would give away the predictions.)
+  const tree = new CallTree('calls', 'recursion tree: one node per place(row) call, labelled with the column its queen took in the row above (crossed out = attacked, pruned)')
   let scan: { row: number; upTo: number } | null = null
 
   const attacker = (row: number, col: number) => queens.findIndex((c, r) => c === col || r - c === row - col || r + c === row + col)
@@ -38,14 +40,17 @@ export function trace({ n }: NQueensInput): Frame[] {
       items: solutions.map(fmtList),
       highlight: allFound ? [solutions.length - 1] : [],
     }
-    return [g, s]
+    return [g, tree.snapshot(), s]
   }
   const vars = (row: number | null, col: number | null) => ({ row, col, 'len(solutions)': solutions.length })
 
   function place(row: number) {
+    tree.enter(row === 0 ? '·' : String(queens[queens.length - 1]))
     if (row === n) {
+      tree.found()
       solutions.push([...queens])
       frames.push({ line: LINE.full, note: `All ${n} queens are placed and none attack each other. Record this solution.`, vars: vars(row, null), structures: structures(undefined, true) })
+      tree.exit()
       return
     }
     let placedAny = false
@@ -77,6 +82,7 @@ export function trace({ n }: NQueensInput): Frame[] {
           explanation: `This is backtracking: the choice in row ${row - 1} led to a dead end, so return to it, remove that queen and try the next column. Earlier rows keep their queens.`,
         }
       }
+      if (!safe) tree.prune(String(col))
       frames.push({
         line: LINE.check,
         note: safe
@@ -107,6 +113,7 @@ export function trace({ n }: NQueensInput): Frame[] {
         structures: structures(),
       })
     }
+    tree.exit()
   }
 
   frames.push({
@@ -128,5 +135,6 @@ export function trace({ n }: NQueensInput): Frame[] {
     done: true,
     result: String(solutions.length),
   })
+  tree.layout(frames)
   return frames
 }

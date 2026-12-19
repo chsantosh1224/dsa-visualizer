@@ -1,0 +1,91 @@
+import { motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
+import type { CallTreeStructure, MarkStyle } from '../engine/types'
+import { CELL_CLASSES, LABEL_CLASS, pickStyle } from './styles'
+
+type Props = { structure: CallTreeStructure; animSeconds: number }
+
+const SLOT = 36 // px per leaf
+const LEVEL = 52 // px per depth level
+const NODE = 28 // node diameter
+const SMALL = 18 // pruned dead ends
+
+export default function CallTreeView({ structure: s, animSeconds }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const marks = new Map<string, MarkStyle[]>()
+  for (const m of s.marks) marks.set(m.id, [...(marks.get(m.id) ?? []), m.style])
+  const byId = new Map(s.nodes.map((n) => [n.id, n]))
+  const cx = (x: number) => x * SLOT
+  const cy = (d: number) => d * LEVEL + NODE / 2 + 4
+  const width = Math.ceil(s.slots * SLOT)
+  const height = s.levels * LEVEL
+  const active = s.marks.find((m) => m.style === 'active')
+  const activeX = active ? byId.get(active.id)?.x : undefined
+
+  // Keep the current call in view on wide trees.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || activeX === undefined || el.scrollWidth <= el.clientWidth) return
+    const target = cx(activeX) - el.clientWidth / 2
+    if (Math.abs(el.scrollLeft - target) > el.clientWidth / 3) el.scrollTo({ left: target, behavior: 'smooth' })
+  }, [activeX])
+
+  const live = (id: string) => (marks.get(id) ?? []).some((m) => m === 'active' || m === 'window')
+
+  return (
+    <div>
+      <div className={LABEL_CLASS}>{s.label}</div>
+      <div className="mb-1 flex flex-wrap gap-x-3 text-[0.7rem] text-slate-500">
+        <span><span className="text-amber-500">◯</span> current call</span>
+        <span><span className="text-blue-500">●</span> waiting on the call stack</span>
+        <span><span className="text-teal-500">●</span> returned</span>
+        <span><span className="text-green-600">●</span> solution</span>
+        <span><span className="text-slate-400">●</span> pruned</span>
+      </div>
+      <div ref={scroller} className="overflow-x-auto pb-1">
+        <div className="relative mx-auto" style={{ width, height }}>
+          <svg width={width} height={height} className="absolute inset-0" aria-hidden>
+            {s.nodes.map((n) => {
+              const p = n.parent === null ? undefined : byId.get(n.parent)
+              if (!p) return null
+              const hot = live(n.id)
+              return (
+                <line
+                  key={n.id}
+                  x1={cx(p.x)}
+                  y1={cy(p.depth) + NODE / 2}
+                  x2={cx(n.x)}
+                  y2={cy(n.depth) - ((marks.get(n.id) ?? []).includes('eliminated') ? SMALL : NODE) / 2}
+                  className={hot ? 'stroke-sky-500' : 'stroke-slate-300 dark:stroke-slate-600'}
+                  strokeWidth={hot ? 2.5 : 1.5}
+                  strokeDasharray={(marks.get(n.id) ?? []).includes('eliminated') ? '3 3' : undefined}
+                />
+              )
+            })}
+          </svg>
+          {s.nodes.map((n) => {
+            const ms = marks.get(n.id) ?? []
+            const current = ms.includes('active')
+            const st = pickStyle(ms.filter((m) => m !== 'active').length ? ms.filter((m) => m !== 'active') : ['window'])
+            const pruned = st === 'eliminated'
+            const size = pruned ? SMALL : NODE
+            return (
+              <motion.div
+                key={n.id}
+                data-testid={`${s.id}-node-${n.id}`}
+                data-style={current ? 'active' : st}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: animSeconds }}
+                className={`absolute flex items-center justify-center rounded-full border-2 font-mono font-semibold ${pruned ? 'text-[0.6rem]' : 'text-xs'} ${CELL_CLASSES[st]} ${pruned ? 'line-through' : ''} ${current ? 'ring-4 ring-amber-400 dark:ring-amber-500' : ''}`}
+                style={{ left: cx(n.x) - size / 2, top: cy(n.depth) - size / 2, width: size, height: size }}
+              >
+                {n.label}
+              </motion.div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}

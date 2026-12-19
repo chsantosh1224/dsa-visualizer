@@ -48,6 +48,24 @@ export type GridStructure = {
   colLabels?: string[]
 }
 
+/** A recursion tree: one node per call, laid out from the finished tree so nodes never move. */
+export type CallTreeNode = {
+  id: string
+  label: string
+  parent: string | null
+  x: number // centre, in leaf slots from the left edge (a parent sits over its children)
+  depth: number
+}
+export type CallTreeStructure = {
+  kind: 'callTree'
+  id: string
+  label: string
+  nodes: CallTreeNode[] // only the calls made so far, in call order
+  marks: { id: string; style: MarkStyle }[]
+  slots: number // width of the finished tree, in leaf slots
+  levels: number // depth of the finished tree + 1
+}
+
 /** A singly linked list drawn left to right. The last node points to `cycleTo` (a node id) or None. */
 export type LinkedListStructure = {
   kind: 'linkedList'
@@ -73,7 +91,7 @@ export type TreeStructure = {
   badges?: Record<string, string> // small label under a node, e.g. a returned value
 }
 
-export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure | LinkedListStructure
+export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure | LinkedListStructure | CallTreeStructure
 
 export type Predict = {
   prompt: string

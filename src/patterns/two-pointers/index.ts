@@ -1,4 +1,6 @@
 import type { Pattern } from '../../engine/types'
+import { container } from './container/problem'
+import { removeDuplicates } from './remove-duplicates/problem'
 import { twoSumII } from './two-sum-ii/problem'
 
 export const twoPointers: Pattern = {
@@ -12,5 +14,5 @@ export const twoPointers: Pattern = {
     'Moving one end clearly makes the value go up or down',
     'You need to compact or filter an array in place',
   ],
-  problems: [twoSumII],
+  problems: [twoSumII, container, removeDuplicates],
 }

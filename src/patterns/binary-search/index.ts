@@ -1,5 +1,7 @@
 import type { Pattern } from '../../engine/types'
 import { classicBinarySearch } from './classic/problem'
+import { rotatedMin } from './rotated-min/problem'
+import { searchInsert } from './search-insert/problem'
 
 export const binarySearch: Pattern = {
   id: 'binary-search',
@@ -11,5 +13,5 @@ export const binarySearch: Pattern = {
     'One comparison tells you which side the answer is on',
     'You need better than O(n)',
   ],
-  problems: [classicBinarySearch],
+  problems: [classicBinarySearch, searchInsert, rotatedMin],
 }

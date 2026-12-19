@@ -1,5 +1,7 @@
 import type { Pattern } from '../../engine/types'
 import { longestSubstring } from './longest-substring/problem'
+import { maxSumK } from './max-sum-k/problem'
+import { minSubarray } from './min-subarray/problem'
 
 export const slidingWindow: Pattern = {
   id: 'sliding-window',
@@ -11,5 +13,5 @@ export const slidingWindow: Pattern = {
     'You want the longest / shortest / best window meeting a rule',
     'Adding or removing one element updates the window cheaply',
   ],
-  problems: [longestSubstring],
+  problems: [maxSumK, longestSubstring, minSubarray],
 }

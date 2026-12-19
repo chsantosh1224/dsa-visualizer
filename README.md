@@ -10,12 +10,17 @@ You can also run each pattern on your own input.
 
 | Pattern | Problems |
 | --- | --- |
+| Hashing | Two Sum · Longest Consecutive Sequence |
 | Two Pointers | Two Sum II · Container With Most Water · Remove Duplicates (slow/fast) |
 | Sliding Window | Max Sum of Size k · Longest Substring Without Repeating Characters · Minimum Size Subarray Sum |
 | Binary Search | Binary Search · Search Insert Position · Find Minimum in Rotated Sorted Array |
+| Stack | Valid Parentheses · Daily Temperatures (monotonic stack) |
+| Linked List (fast/slow) | Middle of the Linked List · Linked List Cycle (Floyd) |
+| Heap | Kth Largest Element · Last Stone Weight |
 | BFS | Binary Tree Level Order Traversal · Shortest Path in a Grid |
 | DFS | Maximum Depth of Binary Tree · Number of Islands |
 | Backtracking | Subsets · Permutations · N-Queens II |
+| Dynamic Programming | Climbing Stairs · Coin Change · Longest Common Subsequence |
 
 ## Setup
 

@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import CodePanel from '../components/CodePanel'
+import InputForm from '../components/InputForm'
 import NotePanel from '../components/NotePanel'
 import Player from '../components/Player'
+import PredictPrompt from '../components/PredictPrompt'
 import VarsPanel from '../components/VarsPanel'
 import type { Frame, Pattern } from '../engine/types'
 import { usePlayer } from '../engine/usePlayer'
@@ -23,11 +25,38 @@ export default function Lesson() {
 }
 
 function LessonContent({ pattern }: { pattern: Pattern }) {
-  const frames = useMemo(() => pattern.trace(pattern.defaultInput), [pattern])
+  const [input, setInput] = useState(pattern.defaultInput)
+  const [runId, setRunId] = useState(0)
+  const [predictMode, setPredictMode] = useState(false)
+  const frames = useMemo(() => pattern.trace(input), [pattern, input])
+
   return (
     <div className="space-y-6">
       <LessonHeader pattern={pattern} />
-      <Visualizer pattern={pattern} frames={frames} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium select-none">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={predictMode}
+            onChange={(e) => setPredictMode(e.target.checked)}
+            className="h-4 w-4 accent-violet-600"
+          />
+          Predict mode
+          <span className="font-normal text-slate-500 dark:text-slate-400">(pause and guess at key steps)</span>
+        </label>
+      </div>
+      {/* Remount on every run so the player and predictions reset. */}
+      <Visualizer key={runId} pattern={pattern} frames={frames} predictMode={predictMode} />
+      <InputForm
+        fields={pattern.inputSchema}
+        initial={input}
+        defaults={pattern.defaultInput}
+        onRun={(next) => {
+          setInput(next)
+          setRunId((n) => n + 1)
+        }}
+      />
     </div>
   )
 }
@@ -55,16 +84,34 @@ function LessonHeader({ pattern }: { pattern: Pattern }) {
   )
 }
 
-function Visualizer({ pattern, frames }: { pattern: Pattern; frames: Frame[] }) {
-  const player = usePlayer(frames.length)
+type VisualizerProps = { pattern: Pattern; frames: Frame[]; predictMode: boolean }
+
+function Visualizer({ pattern, frames, predictMode }: VisualizerProps) {
+  // Frame indices whose prediction has been answered (or skipped) in this run.
+  const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set())
+  const [score, setScore] = useState({ correct: 0, total: 0 })
+  const isPending = useCallback(
+    (i: number) => predictMode && frames[i]?.predict !== undefined && !answered.has(i),
+    [predictMode, frames, answered],
+  )
+  const player = usePlayer(frames.length, { holdAt: isPending })
   const frame = frames[player.index]
   const prevFrame = player.index > 0 ? frames[player.index - 1] : undefined
+  const pending = isPending(player.index)
+
+  const markAnswered = useCallback((i: number) => setAnswered((s) => new Set(s).add(i)), [])
+
+  // Stepping past an open prompt counts as skipping it.
+  const { toggle, seek, prev, index, next: stepNext } = player
+  const next = useCallback(() => {
+    if (pending) markAnswered(index)
+    stepNext()
+  }, [pending, markAnswered, index, stepNext])
 
   // Keyboard: Space = play/pause, ←/→ = step. Leave form fields and focused buttons alone.
-  const { toggle, next, prev } = player
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const el = e.target as HTMLElement
+      const el = e.target instanceof Element ? e.target : document.body
       if (el.closest('input, textarea, select, [contenteditable]')) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === ' ') {
@@ -91,7 +138,25 @@ function Visualizer({ pattern, frames }: { pattern: Pattern; frames: Frame[] }) 
         ))}
       </div>
       <NotePanel frame={frame} />
-      <Player player={player} frameCount={frames.length} />
+      {pending && frame.predict && (
+        <PredictPrompt
+          key={player.index}
+          predict={frame.predict}
+          onAnswer={(correct) =>
+            setScore((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }))
+          }
+          onContinue={() => {
+            markAnswered(index)
+            seek(index + 1)
+          }}
+        />
+      )}
+      <Player player={{ ...player, next }} frameCount={frames.length} />
+      {predictMode && score.total > 0 && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Predictions: {score.correct} / {score.total} correct
+        </p>
+      )}
       <div className="grid gap-4 md:grid-cols-[3fr_2fr]">
         <CodePanel code={pattern.code} line={frame.line} />
         <VarsPanel vars={frame.vars} prevVars={prevFrame?.vars} />

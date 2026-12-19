@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expectValidFrames, randInt, rng } from '../testUtils'
+import { expectValidFrames, randInt, rng } from '../../testUtils'
 import { code } from './code.py'
 import { trace } from './tracer'
 

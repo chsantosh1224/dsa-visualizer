@@ -39,20 +39,37 @@ export default function InputForm({ fields, initial, defaults, onRun }: Props) {
       <p className="mb-3 text-sm font-semibold">Try your own input</p>
       <div className="flex flex-wrap items-start gap-3">
         {fields.map((f) => (
-          <label key={f.name} className={`flex flex-col gap-1 text-sm ${f.type === 'number' ? 'w-28' : 'min-w-[14rem] flex-1'}`}>
+          <label key={f.name} className={`flex flex-col gap-1 text-sm ${f.type === 'number' ? 'w-28' : f.type === 'grid' ? 'w-56' : 'min-w-[14rem] flex-1'}`}>
             <span className="text-slate-600 dark:text-slate-400">{f.label}</span>
-            <input
-              name={f.name}
-              value={raw[f.name] ?? ''}
-              placeholder={f.placeholder}
-              onChange={(e) => setRaw({ ...raw, [f.name]: e.target.value })}
-              aria-invalid={Boolean(errors[f.name])}
-              className={`rounded-lg border bg-white px-3 py-2 font-mono dark:bg-slate-950 ${
-                errors[f.name] ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
-              }`}
-              autoComplete="off"
-              spellCheck={false}
-            />
+            {f.type === 'grid' ? (
+              <textarea
+                name={f.name}
+                value={raw[f.name] ?? ''}
+                placeholder={f.placeholder}
+                rows={Math.min(Math.max((raw[f.name] ?? '').split('\n').length, 3), 9)}
+                onChange={(e) => setRaw({ ...raw, [f.name]: e.target.value })}
+                aria-invalid={Boolean(errors[f.name])}
+                className={`rounded-lg border bg-white px-3 py-2 font-mono leading-snug tracking-[0.3em] dark:bg-slate-950 ${
+                  errors[f.name] ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
+                }`}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            ) : (
+              <input
+                name={f.name}
+                value={raw[f.name] ?? ''}
+                placeholder={f.placeholder}
+                onChange={(e) => setRaw({ ...raw, [f.name]: e.target.value })}
+                aria-invalid={Boolean(errors[f.name])}
+                className={`rounded-lg border bg-white px-3 py-2 font-mono dark:bg-slate-950 ${
+                  errors[f.name] ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
+                }`}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            )}
+            {f.hint && !errors[f.name] && <span className="text-xs text-slate-500 dark:text-slate-400">{f.hint}</span>}
             {errors[f.name] && <span className="text-xs text-red-600 dark:text-red-400">{errors[f.name]}</span>}
           </label>
         ))}

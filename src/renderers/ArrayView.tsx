@@ -1,15 +1,13 @@
 import { motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import type { ArrayStructure, PointerMark, RangeMark } from '../engine/types'
-import { CELL_CLASSES, CELL_STYLE_PRIORITY, pointerColor } from './styles'
+import { CELL_CLASSES, LABEL_CLASS, pickStyle, pointerColor } from './styles'
 
 type Props = { structure: ArrayStructure; animSeconds: number }
 
-function cellStyleAt(i: number, ranges: RangeMark[]): RangeMark['style'] | 'default' {
-  for (const style of CELL_STYLE_PRIORITY) {
-    if (ranges.some((r) => r.style === style && i >= r.from && i <= r.to)) return style
-  }
-  return 'default'
+function cellStyleAt(i: number, ranges: RangeMark[]) {
+  // 'window' is drawn as a band behind the cells, not as a cell colour.
+  return pickStyle(ranges.filter((r) => r.style !== 'window' && i >= r.from && i <= r.to).map((r) => r.style))
 }
 
 function formatValue(v: number | string) {
@@ -39,9 +37,7 @@ export default function ArrayView({ structure: s, animSeconds }: Props) {
 
   return (
     <div>
-      <div className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-        {s.label}
-      </div>
+      <div className={LABEL_CLASS}>{s.label}</div>
       {n === 0 ? (
         <div className="py-4 text-sm text-slate-500 italic">(empty)</div>
       ) : (

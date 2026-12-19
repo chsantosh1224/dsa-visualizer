@@ -1,4 +1,4 @@
-import type { ArrayStructure, Frame, MapStructure, Predict, RangeMark, VarValue } from '../../engine/types'
+import type { ArrayStructure, Frame, MapStructure, Predict, RangeMark, VarValue } from '../../../engine/types'
 import { LINE } from './code.py'
 
 export type SlidingWindowInput = { s: string }

@@ -1,4 +1,4 @@
-import type { ArrayStructure, Frame, PointerMark, RangeMark } from '../../engine/types'
+import type { ArrayStructure, Frame, PointerMark, RangeMark } from '../../../engine/types'
 import { LINE } from './code.py'
 
 export type TwoPointersInput = { nums: number[]; target: number }

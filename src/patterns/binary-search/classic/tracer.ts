@@ -1,4 +1,4 @@
-import type { ArrayStructure, Frame, PointerMark, RangeMark, VarValue } from '../../engine/types'
+import type { ArrayStructure, Frame, PointerMark, RangeMark, VarValue } from '../../../engine/types'
 import { LINE } from './code.py'
 
 export type BinarySearchInput = { nums: number[]; target: number }

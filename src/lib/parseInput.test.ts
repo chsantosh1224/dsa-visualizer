@@ -44,3 +44,41 @@ describe('parseInput', () => {
     expect(parseInput(fields, text)).toEqual({ ok: true, values: { nums: [1, 2], target: 3 } })
   })
 })
+
+describe('parseInput: new field types', () => {
+  it('parses a level-order tree with nulls', () => {
+    const f: InputField[] = [{ name: 't', label: 'T', type: 'nullableNumberArray' }]
+    expect(parseInput(f, { t: '[3, 9, 20, null, None, 15, 7]' })).toEqual({
+      ok: true,
+      values: { t: [3, 9, 20, null, null, 15, 7] },
+    })
+    expect(parseInput(f, { t: 'null, 1' }).ok).toBe(false)
+  })
+
+  it('parses grids and checks shape and characters', () => {
+    const f: InputField[] = [{ name: 'g', label: 'G', type: 'grid', allowedChars: '01' }]
+    expect(parseInput(f, { g: '1 1 0\n0 1 0' })).toEqual({
+      ok: true,
+      values: { g: [['1', '1', '0'], ['0', '1', '0']] },
+    })
+    expect(parseInput(f, { g: '110\n01' }).ok).toBe(false)
+    expect(parseInput(f, { g: '1x0' }).ok).toBe(false)
+    expect(parseInput(f, { g: Array(9).fill('1').join('\n') }).ok).toBe(false)
+    expect(formatInput(f, { g: [['1', '0'], ['0', '1']] })).toEqual({ g: '10\n01' })
+  })
+
+  it('applies min, max, integer and custom checks', () => {
+    const f: InputField[] = [
+      { name: 'n', label: 'N', type: 'number', min: 1, max: 5, integer: true },
+      { name: 'a', label: 'A', type: 'numberArray', min: 1, validate: (v) => ((v as number[]).length ? null : 'empty!') },
+    ]
+    expect(parseInput(f, { n: '3', a: '1 2' }).ok).toBe(true)
+    const r = parseInput(f, { n: '2.5', a: '' })
+    expect(r.ok).toBe(false)
+    if (!r.ok) {
+      expect(r.errors.n).toMatch(/whole/)
+      expect(r.errors.a).toBe('empty!')
+    }
+    expect(parseInput(f, { n: '9', a: '0' }).ok).toBe(false)
+  })
+})

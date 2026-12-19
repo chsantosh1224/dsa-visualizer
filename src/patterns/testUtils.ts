@@ -26,20 +26,36 @@ export function expectValidFrames(frames: Frame[], code: string) {
     expect(f.line, `frame ${i} line`).toBeGreaterThanOrEqual(1)
     expect(f.line, `frame ${i} line`).toBeLessThanOrEqual(lineCount)
     expect(f.note.length, `frame ${i} note`).toBeGreaterThan(0)
+    const ids = new Set<string>()
     for (const s of f.structures) {
-      if (s.kind !== 'array') continue
-      for (const p of s.pointers) {
-        expect(p.index, `frame ${i} pointer ${p.name}`).toBeGreaterThanOrEqual(0)
-        expect(p.index, `frame ${i} pointer ${p.name}`).toBeLessThan(s.values.length)
-      }
-      for (const r of s.ranges) {
-        expect(r.from, `frame ${i} range`).toBeGreaterThanOrEqual(0)
-        expect(r.to, `frame ${i} range`).toBeLessThan(s.values.length)
+      expect(ids.has(s.id), `frame ${i} duplicate structure id ${s.id}`).toBe(false)
+      ids.add(s.id)
+      if (s.kind === 'array') {
+        for (const p of s.pointers) {
+          expect(p.index, `frame ${i} pointer ${p.name}`).toBeGreaterThanOrEqual(0)
+          expect(p.index, `frame ${i} pointer ${p.name}`).toBeLessThan(s.values.length)
+        }
+        for (const r of s.ranges) {
+          expect(r.from, `frame ${i} range`).toBeGreaterThanOrEqual(0)
+          expect(r.to, `frame ${i} range`).toBeLessThan(s.values.length)
+        }
+      } else if (s.kind === 'grid') {
+        for (const m of s.marks) {
+          expect(m.r >= 0 && m.r < s.cells.length && m.c >= 0 && m.c < s.cells[m.r].length, `frame ${i} grid mark`).toBe(true)
+        }
+      } else if (s.kind === 'tree') {
+        const nodeIds = new Set(s.nodes.map((n) => n.id))
+        for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} tree mark ${m.id}`).toBe(true)
+        for (const p of s.pointers) expect(nodeIds.has(p.id), `frame ${i} tree pointer ${p.name}`).toBe(true)
+      } else if (s.kind === 'list') {
+        for (const h of s.highlight ?? []) expect(h >= 0 && h < s.items.length, `frame ${i} list highlight`).toBe(true)
       }
     }
     if (f.predict) {
       expect(f.predict.answerIndex).toBeGreaterThanOrEqual(0)
       expect(f.predict.answerIndex).toBeLessThan(f.predict.options.length)
+      expect(new Set(f.predict.options).size, `frame ${i} predict options unique`).toBe(f.predict.options.length)
+      expect(i, 'a prediction needs a next frame to reveal').toBeLessThan(frames.length - 1)
     }
     // only the last frame is final
     expect(Boolean(f.done), `frame ${i} done`).toBe(i === frames.length - 1)

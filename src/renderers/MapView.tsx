@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import type { MapStructure } from '../engine/types'
+import { LABEL_CLASS } from './styles'
 
 type Props = { structure: MapStructure; animSeconds: number }
 
@@ -10,9 +11,7 @@ function show(v: string | number) {
 export default function MapView({ structure: s, animSeconds }: Props) {
   return (
     <div>
-      <div className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-        {s.label}
-      </div>
+      <div className={LABEL_CLASS}>{s.label}</div>
       {s.entries.length === 0 ? (
         <div className="py-2 font-mono text-sm text-slate-500">{'{ }'} (empty)</div>
       ) : (

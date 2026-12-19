@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react'
 import { Link, Route, Routes } from 'react-router'
 import Home from './pages/Home.tsx'
-import Lesson from './pages/Lesson.tsx'
+
+const Lesson = lazy(() => import('./pages/Lesson.tsx'))
 
 export default function App() {
   return (
@@ -13,11 +15,13 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/pattern/:id" element={<Lesson />} />
-          <Route path="*" element={<p>Page not found.</p>} />
-        </Routes>
+        <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/pattern/:id" element={<Lesson />} />
+            <Route path="*" element={<p>Page not found.</p>} />
+          </Routes>
+        </Suspense>
       </main>
     </div>
   )

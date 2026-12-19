@@ -8,6 +8,7 @@ import PredictPrompt from '../components/PredictPrompt'
 import VarsPanel from '../components/VarsPanel'
 import type { Frame, Pattern } from '../engine/types'
 import { usePlayer } from '../engine/usePlayer'
+import { useCompleted } from '../lib/progress'
 import { getPattern } from '../patterns'
 import StructureView from '../renderers/StructureView'
 
@@ -57,6 +58,31 @@ function LessonContent({ pattern }: { pattern: Pattern }) {
           setRunId((n) => n + 1)
         }}
       />
+      <CompleteButton id={pattern.id} />
+    </div>
+  )
+}
+
+function CompleteButton({ id }: { id: string }) {
+  const { completed, setCompleted } = useCompleted()
+  const done = completed.includes(id)
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+      <Link to="/" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
+        ← All patterns
+      </Link>
+      <button
+        type="button"
+        onClick={() => setCompleted(id, !done)}
+        aria-pressed={done}
+        className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+          done
+            ? 'border border-green-600 bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-500/10 dark:text-green-400'
+            : 'bg-green-600 text-white hover:bg-green-700'
+        }`}
+      >
+        {done ? '✓ Completed (undo)' : 'Mark as complete'}
+      </button>
     </div>
   )
 }
@@ -152,6 +178,10 @@ function Visualizer({ pattern, frames, predictMode }: VisualizerProps) {
         />
       )}
       <Player player={{ ...player, next }} frameCount={frames.length} />
+      <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
+        Keyboard: <kbd className="font-mono">Space</kbd> play/pause · <kbd className="font-mono">←</kbd>{' '}
+        <kbd className="font-mono">→</kbd> step
+      </p>
       {predictMode && score.total > 0 && (
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Predictions: {score.correct} / {score.total} correct

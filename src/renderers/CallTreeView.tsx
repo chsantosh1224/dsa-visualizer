@@ -10,6 +10,12 @@ const LEVEL = 52 // px per depth level
 const NODE = 28 // node diameter
 const SMALL = 18 // pruned dead ends
 
+// Returned calls are neutral grey here (not the shared teal 'visited'), so green only ever means a solution.
+const NODE_CLASSES: typeof CELL_CLASSES = {
+  ...CELL_CLASSES,
+  visited: 'bg-slate-100 border-slate-400 text-slate-600 dark:bg-slate-700 dark:border-slate-500 dark:text-slate-200',
+}
+
 export default function CallTreeView({ structure: s, animSeconds }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const marks = new Map<string, MarkStyle[]>()
@@ -38,9 +44,9 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
       <div className="mb-1 flex flex-wrap gap-x-3 text-[0.7rem] text-slate-500">
         <span><span className="text-amber-500">◯</span> current call</span>
         <span><span className="text-blue-500">●</span> waiting on the call stack</span>
-        <span><span className="text-teal-500">●</span> returned</span>
+        <span><span className="text-slate-400">●</span> returned</span>
         <span><span className="text-green-600">●</span> solution</span>
-        <span><span className="text-slate-400">●</span> pruned</span>
+        <span><span className="text-slate-400 line-through">0</span> pruned (attacked, no call made)</span>
         <span><span className="text-amber-500">↩</span> choice being undone (pop)</span>
       </div>
       <div ref={scroller} className="overflow-x-auto pb-1">
@@ -79,7 +85,7 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
                 initial={{ opacity: 0, scale: 0.5 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: animSeconds }}
-                className={`absolute flex items-center justify-center rounded-full border-2 font-mono font-semibold ${pruned ? 'text-[0.6rem]' : 'text-xs'} ${CELL_CLASSES[st]} ${pruned ? 'line-through' : ''} ${current ? 'ring-4 ring-amber-400 dark:ring-amber-500' : ''}`}
+                className={`absolute flex items-center justify-center rounded-full border-2 font-mono font-semibold ${pruned ? 'text-[0.6rem]' : 'text-xs'} ${NODE_CLASSES[st]} ${pruned ? 'line-through' : ''} ${current ? 'ring-4 ring-amber-400 dark:ring-amber-500' : ''}`}
                 style={{ left: cx(n.x) - size / 2, top: cy(n.depth) - size / 2, width: size, height: size }}
               >
                 {n.label}

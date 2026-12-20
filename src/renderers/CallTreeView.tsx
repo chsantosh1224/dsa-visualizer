@@ -41,6 +41,7 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
         <span><span className="text-teal-500">●</span> returned</span>
         <span><span className="text-green-600">●</span> solution</span>
         <span><span className="text-slate-400">●</span> pruned</span>
+        <span><span className="text-amber-500">↩</span> choice being undone (pop)</span>
       </div>
       <div ref={scroller} className="overflow-x-auto pb-1">
         <div className="relative mx-auto" style={{ width, height }}>
@@ -49,6 +50,7 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
               const p = n.parent === null ? undefined : byId.get(n.parent)
               if (!p) return null
               const hot = live(n.id)
+              const undo = (marks.get(n.id) ?? []).includes('compare')
               return (
                 <line
                   key={n.id}
@@ -56,9 +58,9 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
                   y1={cy(p.depth) + NODE / 2}
                   x2={cx(n.x)}
                   y2={cy(n.depth) - ((marks.get(n.id) ?? []).includes('eliminated') ? SMALL : NODE) / 2}
-                  className={hot ? 'stroke-sky-500' : 'stroke-slate-300 dark:stroke-slate-600'}
-                  strokeWidth={hot ? 2.5 : 1.5}
-                  strokeDasharray={(marks.get(n.id) ?? []).includes('eliminated') ? '3 3' : undefined}
+                  className={undo ? 'stroke-amber-500' : hot ? 'stroke-sky-500' : 'stroke-slate-300 dark:stroke-slate-600'}
+                  strokeWidth={hot || undo ? 2.5 : 1.5}
+                  strokeDasharray={undo ? '5 3' : (marks.get(n.id) ?? []).includes('eliminated') ? '3 3' : undefined}
                 />
               )
             })}
@@ -81,6 +83,14 @@ export default function CallTreeView({ structure: s, animSeconds }: Props) {
                 style={{ left: cx(n.x) - size / 2, top: cy(n.depth) - size / 2, width: size, height: size }}
               >
                 {n.label}
+                {ms.includes('compare') && (
+                  <span
+                    data-testid={`${s.id}-undo`}
+                    className="absolute -top-2 -right-3 rounded-full bg-amber-400 px-1 text-[0.65rem] leading-4 text-slate-900"
+                  >
+                    ↩
+                  </span>
+                )}
               </motion.div>
             )
           })}

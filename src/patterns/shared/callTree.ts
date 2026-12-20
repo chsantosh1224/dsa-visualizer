@@ -9,6 +9,8 @@ export class CallTree {
   private nodes: CallTreeNode[] = []
   private stack: string[] = []
   private final = new Map<string, MarkStyle>() // finished calls: visited, found or eliminated
+  private lastExited: string | null = null
+  private undoing: string | null = null
   private id: string
   private label: string
   constructor(id: string, label: string) {
@@ -30,6 +32,7 @@ export class CallTree {
 
   exit() {
     const id = this.stack.pop()!
+    this.lastExited = id
     if (!this.final.has(id)) this.final.set(id, 'visited')
   }
 
@@ -45,6 +48,14 @@ export class CallTree {
 
   private size = { slots: 1, levels: 1 }
 
+  /**
+   * The current call is undoing the choice that led to the call that just returned.
+   * Shown (as a 'compare' mark) on the next snapshot only: call it right before the undo frame.
+   */
+  undo() {
+    this.undoing = this.lastExited
+  }
+
   snapshot(): CallTreeStructure {
     const marks: CallTreeStructure['marks'] = []
     const onStack = new Set(this.stack)
@@ -55,6 +66,8 @@ export class CallTree {
       const done = this.final.get(n.id)
       if (done && (done === 'found' || !onStack.has(n.id))) marks.push({ id: n.id, style: done })
     }
+    if (this.undoing) marks.push({ id: this.undoing, style: 'compare' })
+    this.undoing = null
     return { kind: 'callTree', id: this.id, label: this.label, nodes: [...this.nodes], marks, ...this.size }
   }
 

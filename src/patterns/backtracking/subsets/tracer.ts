@@ -69,6 +69,7 @@ export function trace({ nums: input }: SubsetsInput): Frame[] {
       }
       frames.push({ line: LINE.recurse, note: `Back in backtrack(${s}). All subsets that start with ${fmtList(path)} have been recorded.`, vars: vars(), structures: structures(), predict })
       path.pop()
+      tree.undo()
       frames.push({ line: LINE.undo, note: `Undo the choice: pop ${nums[k]}, so path = ${fmtList(path)}.`, vars: vars(), structures: structures() })
     }
     start = s

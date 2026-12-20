@@ -83,6 +83,7 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
       frames.push({ line: LINE.recurse, note: `Back: all permutations starting with ${fmtList(path)} are done.`, vars: vars(), structures: structures(), predict })
       path.pop()
       used[k] = false
+      tree.undo()
       frames.push({ line: LINE.undo, note: `Undo: pop ${nums[k]} and mark it unused. path = ${fmtList(path)}.`, vars: vars(), structures: structures() })
     }
     i = null

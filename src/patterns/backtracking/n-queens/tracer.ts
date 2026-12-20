@@ -106,6 +106,7 @@ export function trace({ n }: NQueensInput): Frame[] {
       place(row + 1)
       queens.pop()
       scan = { row, upTo: col + 1 }
+      tree.undo()
       frames.push({
         line: LINE.remove,
         note: `Back in row ${row}: remove the queen at (${row}, ${col}) and try the next column.`,

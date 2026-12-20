@@ -223,7 +223,7 @@ function Visualizer({ problem, frames, predictMode }: VisualizerProps) {
     <section className="space-y-4">
       <div className="flex flex-wrap gap-x-8 gap-y-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         {frame.structures.map((s) => (
-          <div key={s.id} className={s.kind === 'list' || s.kind === 'map' ? 'min-w-[10rem] flex-1' : 'w-full'}>
+          <div key={s.id} className={s.kind === 'list' || s.kind === 'map' ? 'min-w-[10rem] flex-1' : s.kind === 'callStack' ? 'min-w-[16rem] flex-[2]' : 'w-full'}>
             <StructureView structure={s} animSeconds={player.animSeconds} />
           </div>
         ))}

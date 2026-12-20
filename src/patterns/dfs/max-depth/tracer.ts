@@ -1,4 +1,5 @@
-import type { Frame, ListStructure, Predict, Structure, TreeStructure } from '../../../engine/types'
+import type { Frame, Predict, Structure, TreeStructure } from '../../../engine/types'
+import { CallStack } from '../../shared/callStack'
 import { buildTree, nodeMap } from '../../shared/tree'
 import { LINE } from './code.py'
 
@@ -11,6 +12,7 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
   const stack: (string | null)[] = [] // call stack; null = a call on None
   const finished = new Map<string, number>() // node id -> returned depth
   let predicts = 0
+  const cs = new CallStack('stack', 'call stack (each call has its own node, left and right)')
 
   const val = (id: string | null) => (id ? String(byId.get(id)!.value) : 'None')
   const top = () => stack[stack.length - 1] ?? null
@@ -31,14 +33,7 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
       pointers: current ? [{ name: 'node', id: current }] : [],
       badges: Object.fromEntries([...finished].map(([id, d]) => [id, `=${d}`])),
     }
-    const s: ListStructure = {
-      kind: 'list',
-      id: 'stack',
-      label: 'call stack (bottom → top)',
-      items: stack.map((id) => `max_depth(${val(id)})`),
-      highlight: stack.length ? [stack.length - 1] : [],
-    }
-    return [t, s]
+    return [t, cs.snapshot()]
   }
 
   function returnPredict(id: string, l: number, r: number): Predict {
@@ -55,11 +50,13 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
   }
 
   /** Mirrors max_depth(node). Emits frames as the Python would run. */
-  function call(id: string | null): number {
+  function call(id: string | null, callerWaitsAt: string | null): number {
     stack.push(id)
+    cs.push(`max_depth(${val(id)})`, callerWaitsAt)
     if (id === null) {
       frames.push({ line: LINE.retZero, note: 'max_depth(None): there is no node here, so this empty subtree has depth 0.', vars: { node: null }, structures: structures() })
       stack.pop()
+      cs.pop()
       return 0
     }
     const n = byId.get(id)!
@@ -70,7 +67,8 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
       vars: { node: val(id) },
       structures: structures(),
     })
-    const l = call(n.left)
+    const l = call(n.left, 'line 4: left = max_depth(node.left)')
+    cs.set({ left: l })
     frames.push({ line: LINE.left, note: `Back in max_depth(${val(id)}): left = ${l}.`, vars: { node: val(id), left: l }, structures: structures() })
     frames.push({
       line: LINE.right,
@@ -78,7 +76,8 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
       vars: { node: val(id), left: l },
       structures: structures(),
     })
-    const r = call(n.right)
+    const r = call(n.right, 'line 5: right = max_depth(node.right)')
+    cs.set({ right: r })
     const ask = predicts < 2 && (n.left !== null || n.right !== null)
     if (ask) predicts++
     frames.push({
@@ -92,6 +91,7 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
     finished.set(id, d)
     frames.push({ line: LINE.ret, note: `Return 1 + max(${l}, ${r}) = ${d}.`, vars: { node: val(id), left: l, right: r }, structures: structures() })
     stack.pop()
+    cs.pop()
     return d
   }
 
@@ -101,7 +101,7 @@ export function trace({ tree }: MaxDepthInput): Frame[] {
     vars: {},
     structures: structures(),
   })
-  const depth = call(rootId)
+  const depth = call(rootId, null)
   frames.push({
     line: LINE.ret,
     note: rootId ? `The root returned ${depth}: the longest root-to-leaf path has ${depth} node${depth > 1 ? 's' : ''}.` : 'The tree is empty, so its depth is 0.',

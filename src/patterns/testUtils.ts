@@ -47,6 +47,12 @@ export function expectValidFrames(frames: Frame[], code: string) {
         const nodeIds = new Set(s.nodes.map((n) => n.id))
         for (const m of s.marks) expect(nodeIds.has(m.id), `frame ${i} tree mark ${m.id}`).toBe(true)
         for (const p of s.pointers) expect(nodeIds.has(p.id), `frame ${i} tree pointer ${p.name}`).toBe(true)
+      } else if (s.kind === 'callStack') {
+        expect(new Set(s.frames.map((f) => f.id)).size, `frame ${i} unique stack frame ids`).toBe(s.frames.length)
+        s.frames.forEach((f, k) => {
+          const isTop = k === s.frames.length - 1
+          expect(isTop ? f.waitingAt === null : f.waitingAt !== null, `frame ${i}: only paused callers say where they wait`).toBe(true)
+        })
       } else if (s.kind === 'callTree') {
         const ids = new Set(s.nodes.map((n) => n.id))
         for (const nd of s.nodes) {

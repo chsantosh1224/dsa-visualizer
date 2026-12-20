@@ -1,16 +1,8 @@
 import type { VarValue } from '../engine/types'
+import { formatVar } from '../lib/formatVar'
 
 type Props = { vars: Record<string, VarValue>; prevVars?: Record<string, VarValue> }
 
-/** Show values the way Python would print them. */
-function formatVar(v: VarValue): string {
-  if (v === null) return 'None'
-  if (typeof v === 'boolean') return v ? 'True' : 'False'
-  if (typeof v === 'string') return `'${v}'`
-  if (v === Infinity) return 'inf'
-  if (v === -Infinity) return '-inf'
-  return String(v)
-}
 
 export default function VarsPanel({ vars, prevVars }: Props) {
   const names = Object.keys(vars)

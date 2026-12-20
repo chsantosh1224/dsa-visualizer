@@ -66,6 +66,20 @@ export type CallTreeStructure = {
   levels: number // depth of the finished tree + 1
 }
 
+/** The call stack: one frame per active function call, bottom (oldest) first. */
+export type CallStackFrame = {
+  id: string // unique per call, stable while the call is active
+  call: string // e.g. "backtrack(start=1)"
+  locals: Record<string, VarValue> // this call's own local variables (arguments are in `call`)
+  waitingAt: string | null // where a paused caller resumes, e.g. "line 7: backtrack(i + 1)"; null for the running frame
+}
+export type CallStackStructure = {
+  kind: 'callStack'
+  id: string
+  label: string
+  frames: CallStackFrame[]
+}
+
 /** A singly linked list drawn left to right. The last node points to `cycleTo` (a node id) or None. */
 export type LinkedListStructure = {
   kind: 'linkedList'
@@ -91,7 +105,7 @@ export type TreeStructure = {
   badges?: Record<string, string> // small label under a node, e.g. a returned value
 }
 
-export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure | LinkedListStructure | CallTreeStructure
+export type Structure = ArrayStructure | MapStructure | ListStructure | GridStructure | TreeStructure | LinkedListStructure | CallTreeStructure | CallStackStructure
 
 export type Predict = {
   prompt: string

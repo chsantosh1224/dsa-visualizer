@@ -1,4 +1,5 @@
 import type { Frame, GridStructure, ListStructure, Predict, Structure } from '../../../engine/types'
+import { CallStack } from '../../shared/callStack'
 import { CallTree } from '../../shared/callTree'
 import { fmtList } from '../shared'
 import { LINE } from './code.py'
@@ -12,6 +13,8 @@ export function trace({ n }: NQueensInput): Frame[] {
   const asked = { attacked: false, safe: false, deadEnd: false }
   // Squares of the row being scanned that have already been checked; attacked ones are greyed.
   // (Greying every attacked square up front would give away the predictions.)
+  const cs = new CallStack('stack', "call stack (each call has its own row and col; the board and sets are shared)")
+  cs.push(`total_n_queens(n=${n})`)
   const tree = new CallTree('calls', 'recursion tree: one node per place(row) call, labelled with the column its queen took in the row above (crossed out = attacked, pruned)')
   let scan: { row: number; upTo: number } | null = null
 
@@ -40,21 +43,24 @@ export function trace({ n }: NQueensInput): Frame[] {
       items: solutions.map(fmtList),
       highlight: allFound ? [solutions.length - 1] : [],
     }
-    return [g, tree.snapshot(), s]
+    return [g, tree.snapshot(), cs.snapshot(), s]
   }
   const vars = (row: number | null, col: number | null) => ({ row, col, 'len(solutions)': solutions.length })
 
   function place(row: number) {
     tree.enter(row === 0 ? '·' : String(queens[queens.length - 1]))
+    cs.push(`place(row=${row})`, row === 0 ? 'line 17: place(0)' : 'line 14: place(row + 1)')
     if (row === n) {
       tree.found()
       solutions.push([...queens])
       frames.push({ line: LINE.full, note: `All ${n} queens are placed and none attack each other. Record this solution.`, vars: vars(row, null), structures: structures(undefined, true) })
       tree.exit()
+      cs.pop()
       return
     }
     let placedAny = false
     for (let col = 0; col < n; col++) {
+      cs.set({ col })
       scan = { row, upTo: col }
       const a = attacker(row, col)
       const safe = a === -1
@@ -115,6 +121,7 @@ export function trace({ n }: NQueensInput): Frame[] {
       })
     }
     tree.exit()
+    cs.pop()
   }
 
   frames.push({

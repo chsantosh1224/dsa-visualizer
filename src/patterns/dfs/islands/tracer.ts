@@ -1,5 +1,6 @@
-import type { Frame, GridStructure, ListStructure, Structure } from '../../../engine/types'
+import type { Frame, GridStructure, Structure } from '../../../engine/types'
 import { DIRS, DIR_NAMES, fmt, inBounds, type Cell } from '../../shared/grid'
+import { CallStack } from '../../shared/callStack'
 import { LINE } from './code.py'
 
 export type IslandsInput = { grid: string[][] }
@@ -9,6 +10,8 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
   const frames: Frame[] = []
   const islandOf = new Map<string, number>() // cell -> island number (1-based)
   const stack: Cell[] = []
+  const cs = new CallStack('stack', 'call stack (sink calls each have their own r, c, dr, dc; num_islands has its own r, c too)')
+  cs.push('num_islands(grid)')
   let count = 0
   let scan: Cell | null = null
   const asked = { land: false, sunk: false }
@@ -30,19 +33,13 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
       cells: grid.map((row) => [...row]),
       marks,
     }
-    const s: ListStructure = {
-      kind: 'list',
-      id: 'stack',
-      label: 'call stack (bottom → top)',
-      items: stack.map(([r, c]) => `sink(${r}, ${c})`),
-      highlight: stack.length ? [stack.length - 1] : [],
-    }
-    return [g, s]
+    return [g, cs.snapshot()]
   }
   const vars = () => ({ count, r: scan ? scan[0] : null, c: scan ? scan[1] : null })
 
   function sink(cell: Cell, from: string | null) {
     stack.push(cell)
+    cs.push(`sink(grid, ${cell[0]}, ${cell[1]})`, from ? 'line 15: sink(grid, r + dr, c + dc)' : 'line 7: sink(grid, r, c)')
     grid[cell[0]][cell[1]] = '0'
     islandOf.set(key(cell), count)
     frames.push({
@@ -55,6 +52,7 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
       const n: Cell = [cell[0] + dr, cell[1] + dc]
       // Calls on water, sunk land or off-grid cells return at once (line 12); we don't draw a frame for each.
       if (inBounds(grid, n[0], n[1]) && grid[n[0]][n[1]] === '1') {
+        cs.set({ dr, dc })
         sink(n, DIR_NAMES[i])
         frames.push({
           line: LINE.sinkRecurse,
@@ -65,6 +63,7 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
       }
     })
     stack.pop()
+    cs.pop()
   }
 
   frames.push({
@@ -73,11 +72,13 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
     vars: {},
     structures: structures(),
   })
+  cs.set({ count })
   frames.push({ line: LINE.count, note: 'count starts at 0.', vars: vars(), structures: structures() })
 
   for (let r = 0; r < grid.length; r++) {
     for (let c = 0; c < grid[0].length; c++) {
       scan = [r, c]
+      cs.set({ r, c })
       const land = grid[r][c] === '1'
       const wasSunk = !land && islandOf.has(key(scan))
       let predict
@@ -113,6 +114,7 @@ export function trace({ grid: input }: IslandsInput): Frame[] {
       })
       if (!land) continue
       count++
+      cs.set({ count })
       frames.push({ line: LINE.inc, note: `That's island number ${count}.`, vars: vars(), structures: structures() })
       frames.push({ line: LINE.callSink, note: `Call sink${fmt(scan)} to wipe out the whole island.`, vars: vars(), structures: structures() })
       sink(scan, null)

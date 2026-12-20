@@ -1,4 +1,5 @@
 import type { ArrayStructure, Frame, ListStructure, PointerMark, RangeMark, Structure } from '../../../engine/types'
+import { CallStack } from '../../shared/callStack'
 import { CallTree } from '../../shared/callTree'
 import { fmtList, fmtLists, popOptions, unique } from '../shared'
 import { LINE } from './code.py'
@@ -15,6 +16,8 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
   let i: number | null = null
   let askedSkip = false
   let askedPop = false
+  const cs = new CallStack('stack', "call stack (each call has its own i; path, used and result are shared)")
+  cs.push('permute(nums)')
   const tree = new CallTree('calls', 'recursion tree: one node per backtrack() call, labelled with the number it just placed')
 
   function structures(extra: RangeMark[] = []): Structure[] {
@@ -23,18 +26,20 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
     const a: ArrayStructure = { kind: 'array', id: 'nums', label: 'nums (grey = used, already in path)', values: nums, pointers, ranges: [...ranges, ...extra] }
     const p: ListStructure = { kind: 'list', id: 'path', label: 'path', items: path.map(String) }
     const r: ListStructure = { kind: 'list', id: 'result', label: `result (${result.length} permutations)`, items: result.map(fmtList), highlight: result.length ? [result.length - 1] : [] }
-    return [a, p, r, tree.snapshot()]
+    return [a, p, r, cs.snapshot(), tree.snapshot()]
   }
   const vars = () => ({ i, 'len(path)': path.length })
 
   function backtrack() {
     tree.enter(path.length ? String(path[path.length - 1]) : '[]')
+    cs.push('backtrack()', cs.depth === 1 ? 'line 16: backtrack()' : 'line 13: backtrack()')
     if (path.length === n) {
       tree.found()
       result.push([...path])
       i = null
       frames.push({ line: LINE.record, note: `path has all ${n} numbers: record ${fmtList(path)} and return.`, vars: vars(), structures: structures() })
       tree.exit()
+      cs.pop()
       return
     }
     for (let k = 0; k < n; k++) {
@@ -49,12 +54,14 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
           }
         }
         i = k
+        cs.set({ i: k })
         frames.push({ line: LINE.skip, note: `nums[${k}] = ${nums[k]} is already used. Skip it.`, vars: vars(), structures: structures([{ from: k, to: k, style: 'compare' }]) })
         continue
       }
       used[k] = true
       path.push(nums[k])
       i = k
+      cs.set({ i: k })
       frames.push({
         line: LINE.choose,
         note: `Position ${path.length - 1} gets ${nums[k]}: mark it used and append it. path = ${fmtList(path)}.`,
@@ -88,6 +95,7 @@ export function trace({ nums: input }: PermutationsInput): Frame[] {
     }
     i = null
     tree.exit()
+    cs.pop()
   }
 
   frames.push({
